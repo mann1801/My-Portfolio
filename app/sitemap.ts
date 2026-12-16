@@ -1,14 +1,6 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/siteUrl';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = 'https://mannsoni.dev'; // Replace with actual production domain
-
-    return [
-        {
-            url: baseUrl,
-            lastModified: new Date(),
-            changeFrequency: 'weekly',
-            priority: 1,
-        }
-    ];
+    return [{ url: siteUrl(), lastModified: new Date(), changeFrequency: 'weekly', priority: 1 }];
 }

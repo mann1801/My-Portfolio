@@ -1,14 +1,9 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/siteUrl';
 
 export default function robots(): MetadataRoute.Robots {
-    const baseUrl = 'https://mannsoni.dev'; // Replace with actual production domain
-
     return {
-        rules: {
-            userAgent: '*',
-            allow: '/',
-            disallow: ['/admin/', '/api/admin/'],
-        },
-        sitemap: `${baseUrl}/sitemap.xml`,
+        rules: { userAgent: '*', allow: '/', disallow: ['/admin/', '/api/admin/'] },
+        sitemap: `${siteUrl()}/sitemap.xml`,
     };
 }

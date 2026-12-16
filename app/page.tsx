@@ -1,45 +1,83 @@
-import { prisma } from '@/lib/prisma';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import Hero from '@/components/Hero';
-import About from '@/components/About';
-import Experience from '@/components/Experience';
-import Projects from '@/components/Projects';
-import Education from '@/components/Education';
-import Achievements from '@/components/Achievements';
-import Contact from '@/components/Contact';
+import type { Metadata } from 'next';
+import SceneMount from '@/components/scene/SceneMount';
+import About from '@/components/sections/About';
+import Achievements from '@/components/sections/Achievements';
+import Contact from '@/components/sections/Contact';
+import EducationSkills from '@/components/sections/EducationSkills';
+import Experience from '@/components/sections/Experience';
+import Footer from '@/components/sections/Footer';
+import Hero from '@/components/sections/Hero';
+import LightSwitch from '@/components/sections/LightSwitch';
+import Projects from '@/components/sections/Projects';
+import BuddyFallback from '@/components/site/BuddyFallback';
+import CubeCursor from '@/components/site/CubeCursor';
+import Loader from '@/components/site/Loader';
+import Nav from '@/components/site/Nav';
+import ProgressCubes from '@/components/site/ProgressCubes';
+import Runtime from '@/components/site/Runtime';
+import { XRayHud } from '@/components/site/XRay';
+import { initialsWord } from '@/lib/content';
+import { getPortfolioData, getSiteProfile } from '@/lib/data';
 
-export const dynamic = 'force-dynamic';
+// The page is rendered once and served from cache. Every admin write calls
+// revalidatePath('/'), so edits appear immediately; the hourly revalidation
+// is only a safety net.
+export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+    const profile = await getSiteProfile();
+    return {
+        title: profile.seoTitle,
+        description: profile.seoDescription,
+        authors: [{ name: profile.name }],
+        openGraph: { title: profile.seoTitle, description: profile.seoDescription, type: 'website' },
+    };
+}
 
 export default async function Home() {
-  const skills = await prisma.skill.findMany({ orderBy: { proficiency: 'desc' } });
-  const projects = await prisma.project.findMany({ orderBy: { createdAt: 'desc' }, where: { featured: true } });
-  const hackathons = await prisma.hackathon.findMany({ orderBy: { year: 'desc' } });
-  const certifications = await prisma.certification.findMany({ orderBy: { year: 'desc' } });
-  const education = await prisma.education.findMany({ orderBy: { createdAt: 'desc' } });
-  const experience = await prisma.experience.findMany({ orderBy: { createdAt: 'desc' } });
+    const { profile, projects, skills, experience, education, hackathons, certifications } = await getPortfolioData();
+    const firstName = profile.name.trim().split(/\s+/)[0] ?? '';
 
-  // Convert Date objects to ISO strings for client components
-  const experienceData = experience.map(exp => ({ ...exp, createdAt: exp.createdAt.toISOString() }));
-  const educationData = education.map(edu => ({ ...edu, createdAt: edu.createdAt.toISOString() }));
-  const skillsData = skills.map(skill => ({ ...skill, createdAt: skill.createdAt.toISOString() }));
-  const projectsData = projects.map(proj => ({ ...proj, createdAt: proj.createdAt.toISOString() }));
-  const hackathonsData = hackathons.map(hack => ({ ...hack, createdAt: hack.createdAt.toISOString() }));
-  const certificationsData = certifications.map(cert => ({ ...cert, createdAt: cert.createdAt.toISOString() }));
+    // The buddy alternates sides from one stage to the next; carry that on
+    // from the last project so the rhythm holds however many projects exist.
+    const lastProjectSide = (projects.length - 1) % 2 === 0 ? 'left' : 'right';
+    const achievementsSide = projects.length === 0 || lastProjectSide === 'right' ? 'left' : 'right';
+    const contactSide = achievementsSide === 'left' ? 'right' : 'left';
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-between pb-10 md:ml-20 lg:ml-24 pt-20 md:pt-0">
-      <Navbar />
-      <div className="w-full flex flex-col gap-24 md:gap-32">
-        <Hero />
-        <About />
-        <Experience experience={experienceData} />
-        <Education education={educationData} skills={skillsData} />
-        <Projects projects={projectsData} />
-        <Achievements hackathons={hackathonsData} certifications={certificationsData} />
-        <Contact />
-      </div>
-      <Footer />
-    </main>
-  );
+    return (
+        <>
+            <SceneMount
+                word={initialsWord(profile.name)}
+                skills={skills.map(({ name, category, proficiency }) => ({ name, category, proficiency }))}
+            />
+            <BuddyFallback />
+            <Loader firstName={firstName} />
+
+            <div data-page>
+                <a href="#about" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-bg">
+                    Skip to content
+                </a>
+                <Nav wordmark={firstName.toUpperCase()} />
+                <ProgressCubes />
+
+                <main className="relative z-10">
+                    <Hero profile={profile} />
+                    <About profile={profile} />
+                    <Experience experience={experience} />
+                    <EducationSkills education={education} skills={skills} />
+                    <LightSwitch />
+                    <Projects projects={projects} />
+                    <Achievements certifications={certifications} hackathons={hackathons} side={achievementsSide} />
+                    <Contact profile={profile} side={contactSide} />
+                </main>
+                <div className="relative z-10">
+                    <Footer profile={profile} />
+                </div>
+            </div>
+
+            <XRayHud />
+            <CubeCursor />
+            <Runtime />
+        </>
+    );
 }

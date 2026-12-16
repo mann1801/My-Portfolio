@@ -1,45 +1,64 @@
-import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { NextResponse, after } from 'next/server';
 import nodemailer from 'nodemailer';
+import { prisma } from '@/lib/prisma';
+import { badRequest, readJson } from '@/lib/adminCrud';
+import { clientIdentifier, consumeRateLimit } from '@/lib/rateLimit';
+import { contactSchema, fieldErrors } from '@/lib/validation';
 
-export async function POST(req: Request) {
+const CONTACT_LIMIT = { scope: 'contact', limit: 5, windowSeconds: 10 * 60 };
+const MAIL_TIMEOUT_MS = 10_000;
+
+export async function POST(request: Request) {
     try {
-        const data = await req.json();
-        const { name, email, message } = data;
-
-        if (!name || !email || !message) {
-            return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
+        const limit = await consumeRateLimit({ ...CONTACT_LIMIT, identifier: clientIdentifier(request) });
+        if (!limit.allowed) {
+            return NextResponse.json(
+                { error: 'Too many messages in a short time. Please try again in a few minutes.' },
+                { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
+            );
         }
 
-        // 1. Save to database
-        await prisma.contactMessage.create({
-            data: { name, email, message },
-        });
+        const parsed = contactSchema.safeParse(await readJson(request));
+        if (!parsed.success) return badRequest('Please check the highlighted fields', fieldErrors(parsed.error));
+        const { name, email, message, website } = parsed.data;
 
-        // 2. Send email notification via nodemailer
-        const transporter = nodemailer.createTransport({
-            service: 'gmail', // Standard service, can be changed via ENV
-            auth: {
-                user: process.env.EMAIL_USER || 'placeholder@gmail.com',
-                pass: process.env.EMAIL_PASS || 'placeholder',
-            },
-        });
+        // A filled honeypot means a bot. Report success so it does not retry.
+        if (website) return NextResponse.json({ success: true });
 
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: process.env.EMAIL_USER,
-            subject: `New Portfolio Message from ${name}`,
-            text: `You have received a new message from ${name} (${email}):\n\n${message}`,
-        };
+        await prisma.contactMessage.create({ data: { name, email, message } });
 
-        // If ENV is not set, we skip actually sending to avoid crashes
-        if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-            await transporter.sendMail(mailOptions);
-        }
+        // The message is already saved and visible in the admin panel, so the
+        // email is a best-effort notification sent after the response.
+        after(() => notifyByEmail(name, email, message));
 
-        return NextResponse.json({ success: true, message: 'Message sent successfully' });
+        return NextResponse.json({ success: true }, { status: 201 });
     } catch (error) {
-        console.error('Contact form error:', error);
-        return NextResponse.json({ error: 'Error submitting message' }, { status: 500 });
+        console.error('[contact] failed to store message', error);
+        return NextResponse.json({ error: 'Could not send your message. Please try again.' }, { status: 500 });
+    }
+}
+
+async function notifyByEmail(name: string, email: string, message: string): Promise<void> {
+    const user = process.env.EMAIL_USER;
+    const pass = process.env.EMAIL_PASS;
+    if (!user || !pass) return;
+
+    try {
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user, pass },
+            connectionTimeout: MAIL_TIMEOUT_MS,
+            socketTimeout: MAIL_TIMEOUT_MS,
+        });
+        await transporter.sendMail({
+            from: user,
+            to: user,
+            replyTo: email,
+            subject: `New portfolio message from ${name.replace(/[\r\n]+/g, ' ')}`,
+            text: `${name} (${email}) wrote:\n\n${message}`,
+        });
+    } catch (error) {
+        // Never log the message body or credentials, only that delivery failed.
+        console.error('[contact] email notification failed', error instanceof Error ? error.message : error);
     }
 }

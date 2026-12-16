@@ -1,54 +1,503 @@
 @import "tailwindcss";
 
+/*
+ * Colour tokens are registered as typed properties so the browser can
+ * interpolate them. Flipping data-theme on <html> then animates every element
+ * that uses a token, without per-element transitions.
+ */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #f3eee4; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #fbf8f2; }
+@property --surface-2 { syntax: "<color>"; inherits: true; initial-value: #ebe4d6; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #1b1612; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #5f564c; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: rgba(27, 22, 18, 0.16); }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #d9682b; }
+@property --accent-text { syntax: "<color>"; inherits: true; initial-value: #a8431a; }
+@property --button { syntax: "<color>"; inherits: true; initial-value: #b9501a; }
+@property --on-accent { syntax: "<color>"; inherits: true; initial-value: #fff8f0; }
+
+/* Light half: warm paper. */
+:root,
+[data-theme="light"] {
+  --bg: #f3eee4;
+  --surface: #fbf8f2;
+  --surface-2: #ebe4d6;
+  --ink: #1b1612;
+  --muted: #5f564c;
+  --line: rgba(27, 22, 18, 0.16);
+  /* Buddy orange: graphics and large display type only (about 3:1 on cream). */
+  --accent: #d9682b;
+  /* Body-size orange text and filled buttons use darker shades that pass WCAG AA. */
+  --accent-text: #a8431a;
+  --button: #b9501a;
+  --on-accent: #fff8f0;
+  --panel-alpha: 82%;
+  color-scheme: light;
+}
+
+/* Used by hand-written rules below. (Values inside "@theme inline" only feed
+   Tailwind utilities and are not emitted as custom properties.) */
 :root {
-  /* Default to dark theme for the portfolio */
-  --background: #050505;
-  --foreground: #ffffff;
-  --primary: #3b82f6;
-  /* Blue modern */
-  --primary-glow: rgba(59, 130, 246, 0.4);
-  --glass: rgba(25, 25, 25, 0.65);
-  --glass-border: rgba(255, 255, 255, 0.15);
+  --stack-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --stack-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --stack-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark half: embers. */
+[data-theme="dark"] {
+  --bg: #0e0b09;
+  --surface: #17120f;
+  --surface-2: #231b16;
+  --ink: #f3eee4;
+  --muted: #a89e92;
+  --line: rgba(243, 238, 228, 0.16);
+  --accent: #ff7a33;
+  --accent-text: #ff9a5f;
+  --button: #ff7a33;
+  --on-accent: #1b0f07;
+  --panel-alpha: 78%;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-outfit);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-button: var(--button);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 html {
-  background: var(--background);
+  background: var(--bg);
+  color: var(--ink);
+  transition:
+    --bg 0.7s ease, --surface 0.7s ease, --surface-2 0.7s ease, --ink 0.7s ease, --muted 0.7s ease,
+    --line 0.7s ease, --accent 0.7s ease, --accent-text 0.7s ease, --button 0.7s ease, --on-accent 0.7s ease;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: transparent;
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+  font-family: var(--stack-sans);
   overflow-x: hidden;
-  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Glassmorphism Utilities */
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-.text-gradient {
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-image: linear-gradient(to right, #ffffff, #a3a3a3);
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
-.text-gradient-primary {
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-image: linear-gradient(to right, #3b82f6, #8b5cf6);
+/* Lenis smooth scrolling (recommended base styles). */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
+
+/* ---------------------------------------------------------------- type -- */
+
+.display {
+  font-family: var(--stack-display);
+  font-variation-settings: "SOFT" 60, "WONK" 0, "opsz" 144;
+  font-weight: 420;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+
+.eyebrow {
+  font-family: var(--stack-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- layout -- */
+
+.shell {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 4rem);
+}
+
+/*
+ * A "stage" is a section the 3D scene reacts to. Content sits in a column on
+ * one side so the buddy has the other side of the viewport to itself.
+ */
+.stage {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: clamp(5rem, 14vh, 10rem);
+}
+
+.stage-col {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .stage-col {
+    position: relative;
+    width: 52%;
+  }
+
+  /* A soft scrim of the page colour behind the text, so cubes flying past
+     (they cross the whole viewport between stages) never cost legibility.
+     Only needed, and only drawn, while the 3D scene is running. */
+  html[data-scene-status="ready"] .stage-col::before {
+    content: "";
+    position: absolute;
+    inset: -2rem -3rem;
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 66%, transparent);
+    filter: blur(36px);
+    pointer-events: none;
+  }
+
+  .stage[data-scene-side="left"] .stage-col { margin-left: auto; }
+  .stage[data-scene-side="center"] .stage-col { margin-inline: auto; text-align: center; }
+}
+
+/* On narrow screens the buddy floats in the upper part of the viewport and
+   content scrolls over it, so content gets a translucent backing. */
+.panel {
+  background: color-mix(in srgb, var(--bg) var(--panel-alpha), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+@media (min-width: 1024px) {
+  .panel-desktop-bare {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+}
+
+.card {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--stack-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.rule {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+}
+
+/* ------------------------------------------------------------ buttons -- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 1rem;
+  transition: transform 0.35s var(--ease-out-expo), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  will-change: transform;
+}
+
+.btn-primary {
+  background: var(--button);
+  color: var(--on-accent);
+}
+
+.btn-primary:hover { filter: brightness(1.08); }
+
+.btn-ghost {
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.btn-ghost:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-thickness 0.2s ease;
+}
+
+.link:hover { text-decoration-thickness: 2px; }
+
+/* -------------------------------------------------------------- forms -- */
+
+.field {
+  width: 100%;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0.85rem 1rem;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.field::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+
+.field:focus {
+  outline: none;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Honeypot: present for bots, absent for people and assistive technology. */
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------- small motion -- */
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes packet {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+@keyframes role-in {
+  from { transform: translateY(0.6em) rotateX(-70deg); opacity: 0; }
+  to { transform: translateY(0) rotateX(0); opacity: 1; }
+}
+
+.role-word {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: role-in 0.7s var(--ease-out-expo) both;
+}
+
+/* Flow diagram: a packet travels along the connector between two steps. */
+.flow-link {
+  position: relative;
+  flex: 1 1 1.5rem;
+  min-width: 1.25rem;
+  height: 1px;
+  background: var(--line);
+}
+
+.flow-link::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  animation: flow-packet 1.6s linear infinite;
+  animation-delay: calc(var(--i, 0) * 0.28s);
+}
+
+@keyframes flow-packet {
+  0% { left: 0; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: calc(100% - 7px); opacity: 0; }
+}
+
+/* ------------------------------------------------- reveal on scroll -- */
+
+/*
+ * Reveals only apply once the inline script has added .js to <html>, so the
+ * content is fully visible when JavaScript is unavailable.
+ */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(1.75rem);
+  transition: opacity 0.9s var(--ease-out-expo), transform 0.9s var(--ease-out-expo);
+  transition-delay: calc(var(--d, 0) * 70ms);
+}
+
+html.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Headings rise word by word from behind a clipping edge. */
+.word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.word > span { display: inline-block; }
+
+html.js [data-reveal="words"] {
+  opacity: 1;
+  transform: none;
+}
+
+html.js [data-reveal="words"] .word > span {
+  transform: translateY(112%);
+  transition: transform 1s var(--ease-out-expo);
+  transition-delay: calc(var(--w, 0) * 55ms);
+}
+
+html.js [data-reveal="words"].is-in .word > span { transform: none; }
+
+/* ------------------------------------------------------------- loader -- */
+
+/* While the cubes assemble, the page content waits out of sight. */
+[data-page] { transition: opacity 0.9s ease; }
+
+html[data-intro] [data-page] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12svh;
+  pointer-events: none;
+}
+
+html[data-intro] .loader { display: flex; }
+
+@keyframes loader-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------------------------------------------------- stacked layout -- */
+
+/*
+ * Below 1024px the buddy sits in the upper third of the viewport and content
+ * scrolls over it. Each stage starts with empty space so the buddy is seen in
+ * its new shape before the text arrives. (CameraRig uses the same breakpoint.)
+ */
+@media (max-width: 1023.98px) {
+  .stage {
+    align-items: flex-end;
+    padding-top: 50svh;
+    padding-bottom: 4rem;
+  }
+}
+
+.stage-bottom { align-items: flex-end; }
+
+html.is-dragging,
+html.is-dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Square bullets, in keeping with the cubes. */
+.points { display: grid; gap: 0.7rem; }
+
+.points > li {
+  position: relative;
+  padding-left: 1.35rem;
+}
+
+.points > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.42rem;
+  height: 0.42rem;
+  background: var(--accent);
+}
+
+/* Skill meter: a thin bar whose filled part is set with --level (0..1). */
+.meter {
+  position: relative;
+  width: 2.25rem;
+  height: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.meter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--level, 0));
+}
+
+/* Custom cursor is only enabled for fine pointers (see CubeCursor). */
+html.cube-cursor,
+html.cube-cursor a,
+html.cube-cursor button { cursor: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

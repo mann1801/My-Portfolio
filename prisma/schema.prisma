@@ -78,3 +78,35 @@ model Skill {
   icon        String?
   createdAt   DateTime @default(now())
 }
+
+/// Single-row table holding the site-wide content that used to be hardcoded
+/// in components (hero, about, contact intro, social links). The row id is
+/// always "site"; a CHECK constraint in the migration enforces that.
+model SiteProfile {
+  id                  String   @id @default("site")
+  name                String
+  heroRoles           String[]
+  tagline             String
+  availabilityText    String
+  availabilityVisible Boolean  @default(true)
+  aboutParagraphs     String[]
+  focusAreas          String[]
+  contactIntro        String
+  email               String
+  phone               String
+  githubUrl           String
+  linkedinUrl         String
+  location            String
+  cvUrl               String   @default("/Mann_Soni_CV.pdf")
+  seoTitle            String
+  seoDescription      String
+  updatedAt           DateTime @updatedAt
+}
+
+/// Fixed-window request counter used to limit login and contact attempts.
+/// The key is a hashed client identifier, never a raw IP address.
+model RateLimit {
+  key         String   @id
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int
+}
