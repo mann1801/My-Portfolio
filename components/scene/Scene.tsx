@@ -37,7 +37,7 @@ export default function Scene({ initialTier, word, skills }: SceneProps) {
             <PerformanceMonitor flipflops={2} onDecline={() => setTier((current) => lowerTier(current))} />
             <RigDriver word={word} />
             <CameraRig />
-            <Atmosphere shadows={settings.shadows} />
+            <Atmosphere shadows={settings.shadows} shadowMapSize={settings.shadowMapSize} />
             <Buddy count={cubes} reflection />
             <FlowPackets />
             <StageSets />
@@ -45,7 +45,7 @@ export default function Scene({ initialTier, word, skills }: SceneProps) {
             <PaperSheets />
             <Debris />
             <Particles />
-            {settings.postprocessing && <Effects cinematic={settings.cinematic} />}
+            {settings.postprocessing && <Effects cinematic={settings.cinematic} multisampling={settings.multisampling} />}
         </Canvas>
     );
 }

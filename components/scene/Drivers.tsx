@@ -203,7 +203,7 @@ const KEY_LIGHT = new Color('#fff4e6');
 const EMBER = new Color('#ff7a33');
 
 /** Background, fog and lighting, all blended between the light and dark halves. */
-export function Atmosphere({ shadows }: { shadows: boolean }) {
+export function Atmosphere({ shadows, shadowMapSize }: { shadows: boolean; shadowMapSize: number }) {
     const three = useThree();
     const hemisphere = useRef<HemisphereLight>(null);
     const key = useRef<DirectionalLight>(null);
@@ -226,10 +226,10 @@ export function Atmosphere({ shadows }: { shadows: boolean }) {
         background.current.copy(LIGHT_BACKGROUND).lerp(DARK_BACKGROUND, theme);
         if (world.fog) world.fog.color.copy(background.current);
 
-        if (hemisphere.current) hemisphere.current.intensity = lerp(1.55, 0.16, theme);
+        if (hemisphere.current) hemisphere.current.intensity = lerp(1.55, 0.3, theme);
         if (key.current) {
             const light = key.current;
-            light.intensity = lerp(2.3, 0.22, theme);
+            light.intensity = lerp(2.3, 0.75, theme);
             light.castShadow = shadows && theme < 0.6;
             // The shadow frustum follows the buddy so one small map covers it.
             light.position.set(rig.focus.x + 4.5, rig.focus.y + 8, rig.focus.z + 5.5);
@@ -260,7 +260,7 @@ export function Atmosphere({ shadows }: { shadows: boolean }) {
                 ref={key}
                 color={KEY_LIGHT}
                 castShadow={shadows}
-                shadow-mapSize={[1024, 1024]}
+                shadow-mapSize={[shadowMapSize, shadowMapSize]}
                 shadow-bias={-0.0008}
                 shadow-normalBias={0.03}
                 shadow-camera-left={-5.5}

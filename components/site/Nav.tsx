@@ -33,7 +33,7 @@ export default function Nav({ wordmark }: { wordmark: string }) {
                 </a>
 
                 <nav aria-label="Sections" className="hidden lg:block">
-                    <ul className="flex items-center gap-1 rounded-full border border-line bg-[color-mix(in_srgb,var(--bg)_70%,transparent)] p-1 backdrop-blur-md">
+                    <ul className="flex items-center gap-1 rounded-full border border-line bg-[color-mix(in_srgb,var(--bg)_90%,transparent)] p-1">
                         {NAV_SECTIONS.map(({ id, label }) => (
                             <li key={id}>
                                 <a
@@ -52,7 +52,7 @@ export default function Nav({ wordmark }: { wordmark: string }) {
 
                 <button
                     type="button"
-                    className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-full border border-line bg-[color-mix(in_srgb,var(--bg)_70%,transparent)] backdrop-blur-md lg:hidden"
+                    className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 rounded-full border border-line bg-[color-mix(in_srgb,var(--bg)_90%,transparent)] lg:hidden"
                     aria-expanded={open}
                     aria-controls="mobile-menu"
                     aria-label={open ? 'Close menu' : 'Open menu'}

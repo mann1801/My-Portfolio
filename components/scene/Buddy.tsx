@@ -17,8 +17,11 @@ import type { CompiledShape } from '@/lib/scene/voxelize';
 
 /** Fraction of a flight during which cubes are still leaving, one after another. */
 const STAGGER = 0.56;
-/** Cube edge relative to its voxel. Almost touching: the bevel draws the grid, not a gap. */
-const CUBE_FILL = 0.975;
+/**
+ * Cube edge relative to its voxel. Cubes touch: the grid is drawn by the edge
+ * line in the shader, and gaps would only let light speckle through the shadow.
+ */
+const CUBE_FILL = 1;
 const SPRING = 46;
 const DAMPING = 7.5;
 const PUSH_RADIUS = 1.05;
@@ -63,7 +66,7 @@ export default function Buddy({ count, reflection }: BuddyProps) {
     const xray = useSignal(xraySignal);
     const layout = useSignal(stageLayoutSignal);
 
-    const geometry = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 2, 0.11), []);
+    const geometry = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 2, 0.085), []);
 
     const material = useMemo(() => {
         const standard = new MeshStandardMaterial({ roughness: 0.58, metalness: 0.02, emissive: new Color('#ffffff'), emissiveIntensity: 0 });
@@ -72,10 +75,32 @@ export default function Buddy({ count, reflection }: BuddyProps) {
         // fragment shader as vColor under USE_COLOR; USE_INSTANCING_COLOR is
         // only defined in the vertex shader.
         standard.onBeforeCompile = (shader) => {
-            shader.fragmentShader = shader.fragmentShader.replace(
-                '#include <emissivemap_fragment>',
-                '#include <emissivemap_fragment>\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif',
-            );
+            // Pass each cube's own coordinates to the fragment shader.
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vCubePosition;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvCubePosition = position;');
+            shader.fragmentShader = shader.fragmentShader
+                .replace(
+                    '#include <common>',
+                    [
+                        '#include <common>',
+                        'varying vec3 vCubePosition;',
+                        '// 0 on the flat of a face, rising to 1 along the cube edges: there two',
+                        '// of the three coordinates are at the surface, so the middle one is large.',
+                        'float cubeEdge() {',
+                        '\tvec3 a = abs( vCubePosition );',
+                        '\tfloat middle = max( min( a.x, a.y ), min( max( a.x, a.y ), a.z ) );',
+                        '\treturn smoothstep( 0.405, 0.5, middle );',
+                        '}',
+                    ].join('\n'),
+                )
+                // A darker line along every edge keeps each cube distinct, which
+                // matters most when the whole shape is glowing one colour.
+                .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb *= mix( 1.0, 0.8, cubeEdge() );')
+                .replace(
+                    '#include <emissivemap_fragment>',
+                    '#include <emissivemap_fragment>\n#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n\ttotalEmissiveRadiance *= vColor.rgb;\n#endif\n\ttotalEmissiveRadiance *= mix( 1.0, 0.3, cubeEdge() );',
+                );
         };
         return standard;
     }, []);
@@ -369,7 +394,7 @@ export default function Buddy({ count, reflection }: BuddyProps) {
         mesh.instanceColor.needsUpdate = true;
 
         // Matte clay by day, embers by night.
-        material.emissiveIntensity = rig.theme * 0.8;
+        material.emissiveIntensity = rig.theme * 0.66;
         material.roughness = lerp(0.58, 0.4, rig.theme);
 
         const mirror = mirrorRef.current;

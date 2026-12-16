@@ -1,27 +1,39 @@
 /**
- * Rendering tiers. The scene starts on a tier guessed from the device and
- * steps down if the measured frame rate stays low.
+ * Rendering tiers. The scene starts on the best tier the device is likely to
+ * manage and only steps down if the measured frame rate stays low.
  */
-export type Tier = 'high' | 'medium' | 'low';
+export type Tier = 'high' | 'medium' | 'low' | 'minimal';
 
 export interface TierSettings {
     /** Cubes the buddy is made of. Fixed for the lifetime of the scene. */
     cubes: number;
+    /**
+     * Upper limit on the canvas pixel ratio. The canvas renders at the
+     * display's own pixel ratio up to this cap: rendering below it makes the
+     * browser upscale the image, which is what makes a 3D scene look soft.
+     */
     maxPixelRatio: number;
     shadows: boolean;
+    shadowMapSize: number;
     /** Bloom, grain and vignette. */
     postprocessing: boolean;
-    /** Depth of field and chromatic smear, the most expensive passes. */
+    /** MSAA samples used by the post-processing pipeline. */
+    multisampling: number;
+    /** Chromatic smear on fast scrolls. */
     cinematic: boolean;
 }
 
 export const TIERS: Record<Tier, TierSettings> = {
-    high: { cubes: 720, maxPixelRatio: 1.75, shadows: true, postprocessing: true, cinematic: true },
-    medium: { cubes: 720, maxPixelRatio: 1.5, shadows: true, postprocessing: true, cinematic: false },
-    low: { cubes: 380, maxPixelRatio: 1.5, shadows: false, postprocessing: false, cinematic: false },
+    // 4x MSAA at native density: more samples cost frames without a visible gain on a Retina display.
+    high: { cubes: 720, maxPixelRatio: 3, shadows: true, shadowMapSize: 2048, postprocessing: true, multisampling: 4, cinematic: true },
+    medium: { cubes: 720, maxPixelRatio: 2, shadows: true, shadowMapSize: 2048, postprocessing: true, multisampling: 4, cinematic: false },
+    // Phones: native resolution, but none of the full-screen passes.
+    low: { cubes: 380, maxPixelRatio: 3, shadows: false, shadowMapSize: 1024, postprocessing: false, multisampling: 0, cinematic: false },
+    // Last resort for devices that still cannot hold their frame rate.
+    minimal: { cubes: 380, maxPixelRatio: 1.5, shadows: false, shadowMapSize: 1024, postprocessing: false, multisampling: 0, cinematic: false },
 };
 
-const ORDER: Tier[] = ['high', 'medium', 'low'];
+const ORDER: Tier[] = ['high', 'medium', 'low', 'minimal'];
 
 export function lowerTier(tier: Tier): Tier {
     return ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(tier) + 1)];

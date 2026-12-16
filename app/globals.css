@@ -31,7 +31,7 @@
   --accent-text: #a8431a;
   --button: #b9501a;
   --on-accent: #fff8f0;
-  --panel-alpha: 82%;
+  --panel-alpha: 90%;
   color-scheme: light;
 }
 
@@ -56,7 +56,7 @@
   --accent-text: #ff9a5f;
   --button: #ff7a33;
   --on-accent: #1b0f07;
-  --panel-alpha: 78%;
+  --panel-alpha: 88%;
   color-scheme: dark;
 }
 
@@ -178,9 +178,9 @@ html.lenis body { height: auto; }
 /* On narrow screens the buddy floats in the upper part of the viewport and
    content scrolls over it, so content gets a translucent backing. */
 .panel {
+  /* Solid, not blurred: a backdrop blur over the live canvas must be redone
+     every frame, which costs frame rate and softens the scene behind it. */
   background: color-mix(in srgb, var(--bg) var(--panel-alpha), transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--line);
   border-radius: 1.5rem;
   padding: clamp(1.25rem, 3vw, 2.25rem);
@@ -189,8 +189,6 @@ html.lenis body { height: auto; }
 @media (min-width: 1024px) {
   .panel-desktop-bare {
     background: transparent;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     border: 0;
     border-radius: 0;
     padding: 0;
@@ -198,9 +196,7 @@ html.lenis body { height: auto; }
 }
 
 .card {
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   border: 1px solid var(--line);
   border-radius: 1.25rem;
 }
@@ -253,9 +249,7 @@ html.lenis body { height: auto; }
 .btn-ghost {
   border: 1px solid var(--ink);
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 60%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
 }
 
 .btn-ghost:hover {

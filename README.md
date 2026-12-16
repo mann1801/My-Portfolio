@@ -39,6 +39,7 @@ endpoints as `<name>.json` in a folder and run `npm run seed -- --from <folder>`
 | `npm run build` / `npm run start` | Production build and server |
 | `npm test` | Unit tests, plus database tests when `DATABASE_URL` is set |
 | `npm run lint` | ESLint |
+| `npm run admin:set-password` | Creates the admin account or replaces its password, from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 
 When the production build is served over plain `http://localhost`, sign in to
 the admin with Chrome or Firefox: the session cookie is marked `Secure`, which
@@ -61,7 +62,9 @@ Before the first deploy of this version, in the Vercel project settings:
 1. Set `JWT_SECRET` to a new random value of at least 32 characters. Earlier
    versions of this code fell back to a secret that is public in the Git
    history, so rotate it even if one is already set.
-2. Make sure the admin password is not `admin`, the old seed default.
+2. Make sure the admin password is not `admin`, the old seed default. To
+   change it, run this once with the production connection string:
+   `DATABASE_URL='...' ADMIN_EMAIL='...' ADMIN_PASSWORD='...' npm run admin:set-password`
 3. Optionally set `NEXT_PUBLIC_SITE_URL` to the production address.
 
 ## How it is put together
@@ -87,6 +90,12 @@ Shapes are functions over a unit cube (`lib/scene/shapes.ts`).
 `lib/scene/voxelize.ts` compiles each one into exactly N cube positions, so any
 shape can morph into any other: cube *i* simply flies to position *i* of the
 next shape. The buddy is a single instanced mesh (`components/scene/Buddy.tsx`).
+
+**Sharpness.** The canvas renders at the display's own pixel ratio, and
+nothing is blurred on top of it: there is no depth-of-field pass and no CSS
+`backdrop-filter` over the canvas (both soften the image, and the latter has to
+be recomputed every frame). Each cube gets a darker edge line in its shader so
+it stays distinct even when the whole shape glows one colour.
 
 **Degrading gracefully.** The scene picks a quality tier from the device and
 steps down if the frame rate drops (`lib/scene/quality.ts`). With
