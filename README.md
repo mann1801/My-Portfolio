@@ -57,6 +57,14 @@ The `vercel-build` script runs `prisma migrate deploy` before `next build`.
 Migrations in this repository only add tables, so they are safe to apply to a
 database that an older deployment is still using.
 
+The script sets `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK=1`. Prisma normally takes
+a session-level advisory lock while migrating, but `DATABASE_URL` goes through
+a connection pooler (Neon's `-pooler` host), where a session lock can be left
+held on a pooled connection after the build ends. Every later build then fails
+with `P1002 ... Timed out trying to acquire a postgres advisory lock`. The
+trade-off is that two builds must not migrate at the same moment, so avoid
+pushing a new migration to two branches at once.
+
 Before the first deploy of this version, in the Vercel project settings:
 
 1. Set `JWT_SECRET` to a new random value of at least 32 characters. Earlier
