@@ -49,7 +49,7 @@ export default function Footer({ profile }: { profile: SiteProfileData }) {
                     <p>&copy; {year} {profile.name} | All rights reserved.</p>
                     <p className="flex items-center gap-2">
                         <span aria-hidden className="h-2 w-2 bg-accent" />
-                        Designed and built with Claude
+                        Turning complex logic into clean, scalable code
                     </p>
                 </div>
             </div>
